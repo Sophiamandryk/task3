@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auction Game Tree Analysis</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #e3f2fd 0%, #90caf9 100%);
+            padding: 40px 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(33, 150, 243, 0.3);
+            padding: 40px;
+        }
+
+
+        .subgame-indicator {
+            position: absolute;
+            background: #fef3c7;
+            border: 2px dashed #f59e0b;
+            border-radius: 10px;
+            padding: 15px;
+            font-size: 13px;
+            z-index: 5;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            line-height: 1.5;
+            max-width: 250px;
+        }
+        .payoff3 {
+            position: absolute;
+            background: #f8f9fa;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 14px;
+            font-weight: 600;
+            z-index: 5;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transform: translate(-50%, -50%);
+            text-align: center;
+            line-height: 1.4;
+        }
+        .payoff-win {
+            background: #d1fae5;
+            border-color: #10b981;
+        }
+        h1 {
+            color: #1565c0;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(21, 101, 192, 0.2);
+        }
+
+        h2 {
+            color: #1976d2;
+            margin-top: 30px;
+            margin-bottom: 15px;
+            font-size: 1.8em;
+            border-bottom: 3px solid #90caf9;
+            padding-bottom: 10px;
+        }
+
+        .tree-section {
+            background: linear-gradient(135deg, #f0f7ff 0%, #e3f2fd 100%);
+            padding: 40px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            border: 2px solid #90caf9;
+        }
+
+        .tree-wrapper {
+            background: white;
+            padding: 60px;
+            border-radius: 20px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+            margin: 30px 0;
+        }
+
+        .tree-container {
+            position: relative;
+            width: 1100px;
+            height: 600px;
+            margin: 0 auto;
+        }
+        .tree-container3 {
+            position: relative;
+            width: 1100px;
+            height: 800px;
+            margin: 0 auto;
+        }
+
+        svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+
+        line {
+            stroke: #b0bec5;
+            stroke-width: 2;
+        }
+
+        /* Player labels */
+        .player-label {
+            position: absolute;
+            font-size: 20px;
+            font-weight: bold;
+            color: #1565c0;
+        }
+
+        /* Strategy labels */
+        .strategy-label {
+            position: absolute;
+            font-size: 16px;
+            color: #546e7a;
+            white-space: nowrap;
+            background: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .bidders-label {
+            color: #d32f2f;
+            font-weight: bold;
+            font-size: 18px;
+            background: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
+        }
+
+        .bid-combo {
+            position: absolute;
+            font-size: 15px;
+            color: #424242;
+            background: white;
+            padding: 4px 10px;
+            border-radius: 5px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+            font-weight: 600;
+        }
+
+        /* Payoff boxes */
+        .payoff {
+            position: absolute;
+            background: white;
+            padding: 12px 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            border: 2px solid #90caf9;
+            text-align: center;
+            font-size: 16px;
+            font-weight: 600;
+            color: #1565c0;
+        }
+
+        /* Decision nodes */
+        .node {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            background: #1976d2;
+            border: 3px solid white;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+        }
+
+        .node-bidders {
+            background: #d32f2f;
+            border-color: white;
+        }
+
+        /* Arrows */
+        .arrow {
+            position: absolute;
+            font-size: 28px;
+            color: #1976d2;
+            font-weight: bold;
+        }
+
+        .answer-section {
+            background: linear-gradient(135deg, #f5faff 0%, #ebf5ff 100%);
+            padding: 30px;
+            border-radius: 15px;
+            margin-top: 30px;
+            border: 2px solid #64b5f6;
+            min-height: 300px;
+        }
+
+        .answer-content {
+            color: #333;
+            font-size: 1.05em;
+            line-height: 1.8;
+        }
+
+        .answer-content p {
+            margin-bottom: 15px;
+        }
+
+        .answer-content ul, .answer-content ol {
+            margin-left: 30px;
+            margin-bottom: 15px;
+        }
+
+        .scenario-note {
+            text-align: center;
+            color: #6b7280;
+            font-size: 14px;
+            font-style: italic;
+            margin-bottom: 15px;
+        }
+
+        .payoff-equilibrium {
+            background: #fef3c7;
+            border: 2px solid #eab308;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-weight: bold;
+        }
+        .answer-content li {
+            margin-bottom: 8px;
+        }
+
+        .highlight-box {
+            background: #e3f2fd;
+            border-left: 5px solid #1976d2;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+
+        @media (max-width: 1200px) {
+            .tree-container {
+                width: 100%;
+                overflow-x: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="notation-section" style="background: linear-gradient(135deg, #fff9e6 0%, #ffe9b3 100%); padding: 30px; border-radius: 15px; margin-bottom: 30px; border: 2px solid #ffc966;">
+        <h2 style="color: #e65100;">📚 Notation and Parameters</h2>
+        
+        <table style="width: 70%; border-collapse: collapse; margin-top: 20px; background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);">
+            <thead>
+                <tr style="background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%); color: white;">
+                    <th style="padding: 15px; text-align: left; font-size: 18px; border-right: 2px solid white;">Category</th>
+                    <th style="padding: 15px; text-align: left; font-size: 18px; border-right: 2px solid white;">Symbol</th>
+                    <th style="padding: 15px; text-align: left; font-size: 18px;">Description</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr style="background: #fff3e0;">
+                    <td rowspan="3" style="padding: 15px; font-weight: bold; color: #e65100; border-right: 2px solid #ffe9b3; vertical-align: top; font-size: 16px;">🔹 Players</td>
+                    <td style="padding: 15px; font-family: monospace; font-weight: bold; font-size: 16px; border-right: 2px solid #ffe9b3;">U</td>
+                    <td style="padding: 15px; font-size: 15px;">Player U, the Ukrainian government (the seller)</td>
+                </tr>
+                <tr style="background: #fff8f0;">
+                    <td style="padding: 15px; font-family: monospace; font-weight: bold; font-size: 16px; border-right: 2px solid #ffe9b3;">1</td>
+                    <td style="padding: 15px; font-size: 15px;">Player 1, the highest-valuation bidder</td>
+                </tr>
+                <tr style="background: #fff3e0;">
+                    <td style="padding: 15px; font-family: monospace; font-weight: bold; font-size: 16px; border-right: 2px solid #ffe9b3;">2</td>
+                    <td style="padding: 15px; font-size: 15px;">Player 2, the lower-valuation bidder</td>
+                </tr>
+                
+                <tr style="background: #e3f2fd;">
+                    <td rowspan="3" style="padding: 15px; font-weight: bold; color: #1565c0; border-right: 2px solid #90caf9; vertical-align: top; font-size: 16px;">🔹 Variables and Parameters</td>
+                    <td style="padding: 15px; font-family: monospace; font-weight: bold; font-size: 16px; border-right: 2px solid #90caf9;">p</td>
+                    <td style="padding: 15px; font-size: 15px;">The price offer from the foreign investor (what U can get if it sells directly)</td>
+                </tr>
+                <tr style="background: #f5faff;">
+                    <td style="padding: 15px; font-family: monospace; font-weight: bold; font-size: 16px; border-right: 2px solid #90caf9;">p₁</td>
+                    <td style="padding: 15px; font-size: 15px;">Player 1's valuation (maximum amount Player 1 is willing to pay for the castle)<br><em style="color: #666; font-size: 14px;">Note: p₁ > p₂, and both are positive integers</em></td>
+                </tr>
+                <tr style="background: #e3f2fd;">
+                    <td style="padding: 15px; font-family: monospace; font-weight: bold; font-size: 16px; border-right: 2px solid #90caf9;">p₂</td>
+                    <td style="padding: 15px; font-size: 15px;">Player 2's valuation (maximum amount Player 2 is willing to pay)</td>
+                </tr>
+                
+                <tr style="background: #f3e5f5;">
+                    <td rowspan="2" style="padding: 15px; font-weight: bold; color: #6a1b9a; border-right: 2px solid #e1bee7; vertical-align: top; font-size: 16px;">🔹 Bids</td>
+                    <td style="padding: 15px; font-family: monospace; font-weight: bold; font-size: 16px; border-right: 2px solid #e1bee7;">b₁</td>
+                    <td style="padding: 15px; font-size: 15px;">Player 1's bid in the auction<br><em style="color: #666; font-size: 14px;">Allowed: ₤1 or ₤2</em></td>
+                </tr>
+                <tr style="background: #faf5fc;">
+                    <td style="padding: 15px; font-family: monospace; font-weight: bold; font-size: 16px; border-right: 2px solid #e1bee7;">b₂</td>
+                    <td style="padding: 15px; font-size: 15px;">Player 2's bid in the auction<br><em style="color: #666; font-size: 14px;">Allowed: ₤1 or ₤2</em></td>
+                </tr>
+                
+                <tr style="background: #e8f5e9;">
+                    <td style="padding: 15px; font-weight: bold; color: #2e7d32; border-right: 2px solid #c8e6c9; vertical-align: top; font-size: 16px;">🔹 Payoffs</td>
+                    <td style="padding: 15px; font-family: monospace; font-weight: bold; font-size: 16px; border-right: 2px solid #c8e6c9;">(U, 1, 2)</td>
+                    <td style="padding: 15px; font-size: 15px;">Each outcome as a triplet: (Government's payoff, Player 1's payoff, Player 2's payoff)<br><br><strong>Example:</strong> (1, p₁ − 1, 0) means:<br>• U gets 1<br>• Player 1's payoff = p₁ − 1<br>• Player 2's payoff = 0</td>
+                </tr>
+                
+                <tr style="background: #fce4ec;">
+                    <td rowspan="2" style="padding: 15px; font-weight: bold; color: #c2185b; border-right: 2px solid #f8bbd0; vertical-align: top; font-size: 16px;">🔹 Constants</td>
+                    <td style="padding: 15px; font-family: monospace; font-weight: bold; font-size: 16px; border-right: 2px solid #f8bbd0;">0</td>
+                    <td style="padding: 15px; font-size: 15px;">Indicates a payoff of zero (no gain)</td>
+                </tr>
+                <tr style="background: #fef5f8;">
+                    <td style="padding: 15px; font-family: monospace; font-weight: bold; font-size: 16px; border-right: 2px solid #f8bbd0;">1, 2</td>
+                    <td style="padding: 15px; font-size: 15px;">Represent specific bids or the resulting payments/revenues (₤1 or ₤2)</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="container">
+        <h1>🏰🇺🇦 Zhytomyr Castle </h1>
+        
+        <div class="tree-section">
+            <h2>SCENARIO 1</h2>
+            
+            <div class="tree-wrapper">
+                <div class="tree-container">
+                    <!-- SVG for lines -->
+                    <svg>
+                        <!-- Player U's branches -->
+                        <line x1="550" y1="80" x2="200" y2="200" />
+                        <line x1="550" y1="80" x2="750" y2="200" />
+                        
+                        <!-- Bidders' branches from auction node -->
+                        <line x1="750" y1="200" x2="250" y2="400" />
+                        <line x1="750" y1="200" x2="500" y2="400" />
+                        <line x1="750" y1="200" x2="750" y2="400" />
+                        <line x1="750" y1="200" x2="1000" y2="400" />
+                    </svg>
+
+                    <!-- Player U node and label -->
+                    <div class="node" style="left: 550px; top: 80px;"></div>
+                    <div class="player-label" style="left: 490px; top: 30px;">Player U</div>
+
+                    <!-- Player U strategy labels -->
+                    <div class="strategy-label" style="left: 280px; top: 110px;">Sell directly</div>
+                    <div class="strategy-label" style="left: 720px; top: 110px;">Auction</div>
+
+                    <!-- Sell directly payoff -->
+                    <div class="payoff" style="left: 160px; top: 220px;">(p, 0, 0)</div>
+
+                    <!-- Auction node and bidders label -->
+                    <div class="node node-bidders" style="left: 750px; top: 200px;"></div>
+                    <div class="bidders-label" style="left: 620px; top: 250px;">
+                        Bidders 1 & 2<br>
+                        <span style="font-size: 14px; font-weight: normal;">(simultaneous moves)</span>
+                    </div>
+
+                    <!-- Bid combination labels -->
+                    <div class="bid-combo" style="left: 220px; top: 360px;">(1, 1)</div>
+                    <div class="bid-combo" style="left: 470px; top: 360px;">(1, 2)</div>
+                    <div class="bid-combo" style="left: 720px; top: 360px;">(2, 1)</div>
+                    <div class="bid-combo" style="left: 970px; top: 360px;">(2, 2)</div>
+
+                    <!-- Arrows pointing down -->
+                    <div class="arrow" style="left: 243px; top: 410px;">↓</div>
+                    <div class="arrow" style="left: 493px; top: 410px;">↓</div>
+                    <div class="arrow" style="left: 743px; top: 410px;">↓</div>
+                    <div class="arrow" style="left: 993px; top: 410px;">↓</div>
+
+                    <!-- Final payoffs -->
+                    <div class="payoff" style="left: 180px; top: 480px;">(1, p₁−1, 0)</div>
+                    <div class="payoff" style="left: 430px; top: 480px;">(1, 0, p₂−1)</div>
+                    <div class="payoff" style="left: 680px; top: 480px;">(1, p₁−1, 0)</div>
+                    <div class="payoff" style="left: 930px; top: 480px;">(2, p₁−2, 0)</div>
+                </div>
+            </div>
+
+
+            
+
+            <div class="highlight-box">
+                <p><strong>Game Structure:</strong></p>
+                <ul style="margin-left: 20px; margin-top: 10px;">
+                    <p>
+                        This is a sequential game: first the government (Player U) decides whether to sell the castle directly to the investor or to hold an auction.
+If an auction is chosen, Players 1 and 2 bid simultaneously in a sealed-bid, second-price auction.
+Possible bids are £1 or £2.
+                    </p>
+                    <br><br>
+                    <p>
+                        <strong>Auction outcomes</strong><br><br>
+If both players bid 1 → Player 1 wins (lower index) and pays 1.
+Payoffs: (U = 1, Player 1 = p1 – 1, Player 2 = 0)<br><br>
+If bids are (1, 2) → Player 2 wins and pays 1.
+Payoffs: (U = 1, Player 1 = 0, Player 2 = p2 – 1)<br><br>
+If bids are (2, 1) → Player 1 wins and pays 1.
+Payoffs: (U = 1, Player 1 = p1 – 1, Player 2 = 0)<br><br>
+If both bid 2 → Player 1 wins (tie-break) and pays 2.
+Payoffs: (U = 2, Player 1 = p1 – 2, Player 2 = 0)<br><br>
+                    </p>
+                    <p>
+                        <strong>Bidding behavior</strong><br><br>
+In a second-price auction, bidding your value is best.
+So each player bids their true valuation, limited by the maximum allowed bid (2).
+That means each bidder plays: bid 2 if valuation ≥ 2, otherwise bid 1.
+Since p1 > p2, Player 1 always wins.
+Auction revenue to U equals the second-highest bid, which is the lower of p2 and 2.
+
+<br><br>
+<strong>Player U’s decision</strong><br><br>
+Player U compares the sale price p to the auction revenue (the smaller of p2 and 2).
+If the auction gives more, U auctions.
+Otherwise, U sells directly.
+<br><br>
+<strong>Equilibrium outcome</strong><br><br>
+Auction revenue = min(min(p₁, p₂), 2)
+<br><br>
+If min(min(p₁, p₂), 2) > p:<br>
+     U auctions<br>
+     Winner: player with higher valuation (or P1 if tied)<br>
+     Winner pays: min(min(p₁, p₂), 2)<br><br>
+    
+Otherwise:<br>
+     U sells directly for p
+<br>
+So, layer U moves first. If the expected auction revenue (the second-highest value) exceeds the investor’s offer, U auctions the castle, otherwise, it is sold directly.
+                    </p>
+
+                </ul>
+            </div>
+   
+    </div>
+</body>
+
+
+
+
+
+
+
+
+<div class="container">
+    <h1>🏰🇺🇦 Zhytomyr Castle </h1>
+    
+    <div class="tree-section">
+        <h2>SCENARIO 2 c)</h2>
+        <div class="scenario-note">p₁ > p₂ + 1 > 2, with ₴1 participation fee</div>
+        <div class="tree-wrapper">
+            <div class="tree-container" style="height: 900px;">
+                <!-- SVG for lines -->
+                <svg style="height: 900px;">
+                    <!-- Player U's branches -->
+                    <line x1="350" y1="80" x2="100" y2="180" stroke="#9ca3af" stroke-width="2"/>
+                    <line x1="350" y1="80" x2="550" y2="180" stroke="#9ca3af" stroke-width="2"/>
+                    
+                    <!-- Player 2's branches -->
+                    <line x1="550" y1="180" x2="250" y2="300" stroke="#9ca3af" stroke-width="2"/>
+                    <line x1="550" y1="180" x2="750" y2="300" stroke="#9ca3af" stroke-width="2"/>
+                    
+                    <!-- Player 2 "No" -> Player 1 branches -->
+                    <line x1="250" y1="300" x2="100" y2="420" stroke="#9ca3af" stroke-width="2"/>
+                    <line x1="250" y1="300" x2="350" y2="420" stroke="#9ca3af" stroke-width="2"/>
+                    
+                    <!-- Player 1 "Yes" after P2 "No" -> x choices -->
+                    <line x1="350" y1="420" x2="300" y2="540" stroke="#9ca3af" stroke-width="2"/>
+                    <line x1="350" y1="420" x2="400" y2="540" stroke="#9ca3af" stroke-width="2"/>
+                    
+                    <!-- Player 2 "Yes" -> Player 1 branches -->
+                    <line x1="750" y1="300" x2="550" y2="420" stroke="#9ca3af" stroke-width="2"/>
+                    <line x1="750" y1="300" x2="850" y2="420" stroke="#9ca3af" stroke-width="2"/>
+                    
+                    <!-- Player 1 "No" after P2 "Yes" -> x choices -->
+                    <line x1="550" y1="420" x2="500" y2="540" stroke="#9ca3af" stroke-width="2"/>
+                    <line x1="550" y1="420" x2="600" y2="540" stroke="#9ca3af" stroke-width="2"/>
+                    
+                    <!-- Player 1 "Yes" after P2 "Yes" -> auction outcomes -->
+                    <line x1="850" y1="420" x2="700" y2="570" stroke="#9ca3af" stroke-width="2"/>
+                    <line x1="850" y1="420" x2="780" y2="570" stroke="#9ca3af" stroke-width="2"/>
+                    <line x1="850" y1="420" x2="860" y2="570" stroke="#9ca3af" stroke-width="2"/>
+                    <line x1="850" y1="420" x2="940" y2="570" stroke="#9ca3af" stroke-width="2"/>
+                </svg>
+    
+                <!-- Player U node -->
+                <div class="node" style="left: 350px; top: 80px; background: #7c3aed;"></div>
+                <div class="player-label" style="left: 290px; top: 30px; color: #7c3aed;">Player U</div>
+                
+                <!-- Player U strategy labels -->
+                <div class="strategy-label" style="left: 50px; top: 110px;">Sell to investor</div>
+                <div class="strategy-label" style="left: 400px; top: 110px;">Commit to auction</div>
+                
+                <!-- Sell directly payoff -->
+                <div class="payoff payoff-equilibrium" style="left: 50px; top: 200px;">(p, 0, 0)</div>
+                
+                <!-- Player 2 node -->
+                <div class="node" style="left: 550px; top: 180px; background: #059669;"></div>
+                <div class="player-label" style="left: 480px; top: 150px; color: #059669;">Player 2</div>
+                
+                <!-- Player 2 strategy labels -->
+                <div class="strategy-label" style="left: 200px; top: 220px;">"No"</div>
+                <div class="strategy-label" style="left: 650px; top: 220px;">"Yes" (pay ₴1)</div>
+                
+                <!-- After P2 "No" -> Player 1 node -->
+                <div class="node" style="left: 250px; top: 300px; background: #2563eb;"></div>
+                <div class="player-label" style="left: 190px; top: 270px; color: #2563eb;">Player 1</div>
+                
+                <!-- Player 1 strategies after P2 "No" -->
+                <div class="strategy-label" style="left: 50px; top: 340px;">"No"</div>
+                <div class="strategy-label" style="left: 280px; top: 340px;">"Yes" (pay ₴1)</div>
+                
+                <!-- P1 "No" after P2 "No" payoff -->
+                <div class="payoff payoff-equilibrium" style="left: 20px; top: 440px;">(p, 0, 0)<br><span style="font-size: 12px;">U sells to investor</span></div>
+                
+                <!-- P1 names x after P2 "No" -->
+                <div class="player-label" style="left: 280px; top: 390px; font-size: 14px;">P1 names x:</div>
+                <div class="strategy-label" style="left: 270px; top: 510px;">x = 1</div>
+                <div class="strategy-label" style="left: 370px; top: 510px;">x = 2</div>
+                
+                <!-- Payoffs for P1 naming x after P2 "No" -->
+                <div class="payoff" style="left: 200px; top: 560px;">(2, p₁−2, 0)</div>
+                <div class="payoff" style="left: 320px; top: 560px;">(3, p₁−3, 0)</div>
+                
+                <!-- After P2 "Yes" -> Player 1 node -->
+                <div class="node" style="left: 750px; top: 300px; background: #2563eb;"></div>
+                <div class="player-label" style="left: 690px; top: 270px; color: #2563eb;">Player 1</div>
+                
+                <!-- Player 1 strategies after P2 "Yes" -->
+                <div class="strategy-label" style="left: 500px; top: 340px;">"No"</div>
+                <div class="strategy-label" style="left: 770px; top: 340px;">"Yes" (pay ₴1)</div>
+                
+                <!-- P2 names x after P1 "No" -->
+                <div class="player-label" style="left: 490px; top: 390px; font-size: 14px;">P2 names x:</div>
+                <div class="strategy-label" style="left: 470px; top: 510px;">x = 1</div>
+                <div class="strategy-label" style="left: 570px; top: 510px;">x = 2</div>
+                
+                <!-- Payoffs for P2 naming x after P1 "No" -->
+                <div class="payoff" style="left: 440px; top: 560px;">(2, 0, p₂−2)</div>
+                <div class="payoff" style="left: 570px; top: 560px;">(3, 0, p₂−3)</div>
+                
+                <!-- Both participate -> Auction -->
+                <div class="bidders-label" style="left: 720px; top: 390px;">
+                    Second-price auction<br>
+                    <span style="font-size: 12px;">(both paid ₴1 fee)</span>
+                </div>
+                
+                <!-- Bid combinations -->
+                <div class="bid-combo" style="left: 670px; top: 540px;">(1,1)</div>
+                <div class="bid-combo" style="left: 750px; top: 540px;">(1,2)</div>
+                <div class="bid-combo" style="left: 830px; top: 540px;">(2,1)</div>
+                <div class="bid-combo" style="left: 910px; top: 540px;">(2,2)</div>
+                
+                <!-- Arrows -->
+                <div class="arrow" style="left: 693px; top: 590px;">↓</div>
+                <div class="arrow" style="left: 773px; top: 590px;">↓</div>
+                <div class="arrow" style="left: 853px; top: 590px;">↓</div>
+                <div class="arrow" style="left: 933px; top: 590px;">↓</div>
+                
+                <!-- Auction payoffs (with fees) -->
+                <div class="payoff" style="left: 540px; top: 650px; font-size: 13px;">(3, p₁−2, −1)<br><span style="font-size: 11px;">P1 wins</span></div>
+                <div class="payoff" style="left: 650px; top: 650px; font-size: 13px;">(3, −1, p₂−2)<br><span style="font-size: 11px;">P2 wins</span></div>
+                <div class="payoff" style="left: 760px; top: 650px; font-size: 13px;">(3, p₁−2, −1)<br><span style="font-size: 11px;">P1 wins</span></div>
+                <div class="payoff" style="left: 890px; top: 650px; font-size: 13px;">(4, p₁−3, −1)<br><span style="font-size: 11px;">P1 wins</span></div>
+                
+
+            </div>
+
+            <p>Player U can either sell the castle directly to an investor for a price p, or commit to holding an auction. The auction has a key rule: a participation fee of ₴1 per player.
+
+                Even though both players value the castle highly (with valuations p₁ > p₂ + 1 > 2), this fee reduces their net payoff. Player 2 compares the expected payoff from entering the auction against the certainty of staying out. Because the fee is costly and the outcome of the auction is uncertain, the safe and rational choice for Player 2 is "No" (to stay out). Player 1, anticipating that Player 2 will stay out, also concludes that paying the fee is pointless. Therefore, Player 1 also prefers "No," effectively letting U sell directly.
+                <br><br>
+                Why (p, 0, 0) is an Equilibrium
+
+        The outcome where U sells directly for p and the players get nothing—(p, 0, 0)—is a stable equilibrium for the following reasons:
+
+        If U sells directly, everyone gets a guaranteed payoff: U secures p, and the players get 0.
+        If U commits to the auction, the participation fee creates a coordination failure. Both players face the risk of losing money by paying the fee and potentially overbidding, with their net expected payoff often being lower than zero or even negative.
+            </p>
+
+
+
+
+            <div class="tree-container" style="height: 900px;">
+                <h2>SCENARIO 2 d) - General Case (All Positive Integers Allowed)</h2>
+                <!-- SVG for lines -->
+                <svg style="height: 900px;">
+                    <!-- Player U's branches -->
+                    <line x1="350" y1="80" x2="100" y2="180" stroke="#9ca3af" stroke-width="2"/>
+                    <line x1="350" y1="80" x2="550" y2="180" stroke="#9ca3af" stroke-width="2"/>
+                    
+                    <!-- Player 2's branches -->
+                    <line x1="550" y1="180" x2="250" y2="300" stroke="#9ca3af" stroke-width="2"/>
+                    <line x1="550" y1="180" x2="750" y2="300" stroke="#9ca3af" stroke-width="2"/>
+                    
+                    <!-- Player 2 "No" -> Player 1 branches -->
+                    <line x1="250" y1="300" x2="100" y2="420" stroke="#9ca3af" stroke-width="2"/>
+                    <line x1="250" y1="300" x2="350" y2="420" stroke="#9ca3af" stroke-width="2"/>
+                    
+                    <!-- Player 1 "Yes" after P2 "No" -> optimal x -->
+                    <line x1="350" y1="420" x2="350" y2="540" stroke="#9ca3af" stroke-width="2"/>
+                    
+                    <!-- Player 2 "Yes" -> Player 1 branches -->
+                    <line x1="750" y1="300" x2="550" y2="420" stroke="#9ca3af" stroke-width="2"/>
+                    <line x1="750" y1="300" x2="850" y2="420" stroke="#9ca3af" stroke-width="2"/>
+                    
+                    <!-- Player 1 "No" after P2 "Yes" -> optimal x -->
+                    <line x1="550" y1="420" x2="550" y2="540" stroke="#9ca3af" stroke-width="2"/>
+                    
+                    <!-- Player 1 "Yes" after P2 "Yes" -> auction outcome -->
+                    <line x1="850" y1="420" x2="850" y2="570" stroke="#9ca3af" stroke-width="2"/>
+                </svg>
+            
+                <!-- Player U node -->
+                <div class="node" style="left: 350px; top: 80px; background: #7c3aed;"></div>
+                <div class="player-label" style="left: 290px; top: 30px; color: #7c3aed;">Player U</div>
+                
+                <!-- Player U strategy labels -->
+                <div class="strategy-label" style="left: 50px; top: 110px;">Sell to investor</div>
+                <div class="strategy-label" style="left: 400px; top: 110px;">Commit to auction</div>
+                
+                <!-- Sell directly payoff -->
+                <div class="payoff payoff-equilibrium" style="left: 50px; top: 200px;">(p, 0, 0)</div>
+                
+                <!-- Player 2 node -->
+                <div class="node" style="left: 550px; top: 180px; background: #059669;"></div>
+                <div class="player-label" style="left: 480px; top: 150px; color: #059669;">Player 2</div>
+                
+                <!-- Player 2 strategy labels -->
+                <div class="strategy-label" style="left: 200px; top: 220px;">"No"</div>
+                <div class="strategy-label" style="left: 650px; top: 220px;">"Yes" (pay ₴1)</div>
+                
+                <!-- After P2 "No" -> Player 1 node -->
+                <div class="node" style="left: 250px; top: 300px; background: #2563eb;"></div>
+                <div class="player-label" style="left: 190px; top: 270px; color: #2563eb;">Player 1</div>
+                
+                <!-- Player 1 strategies after P2 "No" -->
+                <div class="strategy-label" style="left: 50px; top: 340px;">"No"</div>
+                <div class="strategy-label" style="left: 280px; top: 340px;">"Yes" (pay ₴1)</div>
+                
+                <!-- P1 "No" after P2 "No" payoff -->
+                <div class="payoff payoff-equilibrium" style="left: 20px; top: 440px;">(p, 0, 0)<br><span style="font-size: 12px;">U sells to investor</span></div>
+                
+                <!-- P1 names x after P2 "No" -->
+                <div class="player-label" style="left: 240px; top: 390px; font-size: 14px;">P1 names x = p₁</div>
+                <div class="strategy-label" style="left: 220px; top: 510px;">(optimal choice)</div>
+                
+                <!-- Payoff for P1 naming x = p₁ after P2 "No" -->
+                <div class="payoff" style="left: 230px; top: 560px;">(p₁+1, −1, 0)<br><span style="font-size: 11px;">U: fee+payment</span></div>
+                
+                <!-- After P2 "Yes" -> Player 1 node -->
+                <div class="node" style="left: 750px; top: 300px; background: #2563eb;"></div>
+                <div class="player-label" style="left: 690px; top: 270px; color: #2563eb;">Player 1</div>
+                
+                <!-- Player 1 strategies after P2 "Yes" -->
+                <div class="strategy-label" style="left: 500px; top: 340px;">"No"</div>
+                <div class="strategy-label" style="left: 770px; top: 340px;">"Yes" (pay ₴1)</div>
+                
+                <!-- P2 names x after P1 "No" -->
+                <div class="player-label" style="left: 450px; top: 390px; font-size: 14px;">P2 names x = p₂</div>
+                <div class="strategy-label" style="left: 470px; top: 510px;">(optimal choice)</div>
+                
+                <!-- Payoff for P2 naming x = p₂ after P1 "No" -->
+                <div class="payoff" style="left: 440px; top: 560px;">(p₂+1, 0, −1)<br><span style="font-size: 11px;">U: fee+payment</span></div>
+                
+                <!-- Both participate -> Auction -->
+                <!-- <div class="bidders-label" style="left: 730px; top: 390px;">
+                    Second-price auction<br>
+                    <span style="font-size: 12px;">(both paid ₴1 fee)</span><br>
+                    <span style="font-size: 12px; font-weight: bold;">Truthful bidding:</span><br>
+                    <span style="font-size: 12px;">b₁* = p₁, b₂* = p₂</span>
+                </div> -->
+                
+                <!-- Auction outcome label -->
+                <div class="strategy-label" style="left: 750px; top: 510px;">P1 wins, pays p₂</div>
+                
+                <!-- Auction payoff (truthful bidding) -->
+                <div class="payoff" style="left: 690px; top: 590px; font-size: 14px;">
+                    (p₂+2, p₁−p₂−1, −1)<br>
+                    <span style="font-size: 11px;">U: 2 fees + p₂ payment</span><br>
+                    <span style="font-size: 11px;">P1: p₁ − p₂ − fee</span><br>
+                    <span style="font-size: 11px;">P2: loses fee only</span>
+                </div>
+                
+                <!-- Legend box for general case -->
+                <div class="payoff" style="left: 20px; top: 700px; background: #f0f9ff; border: 2px solid #0284c7; padding: 15px; width: 350px;">
+                    <strong>General Case Key Points:</strong><br>
+                    <span style="font-size: 12px;">
+                    • All positive integers allowed for bids and prices<br>
+                    • Sole participant optimally names their valuation<br>
+                    • In auction: truthful bidding is dominant strategy<br>
+                    • Since p₁ > p₂+1 > 2: P1 always wins auction<br>
+                    • <strong>Equilibrium still: (p, 0, 0) - coordination failure!</strong>
+                    </span>
+                </div>
+                
+                <!-- Note about equilibrium -->
+                <div class="payoff payoff-equilibrium" style="left: 420px; top: 700px; width: 400px;">
+                    <strong>⭐ Equilibrium Analysis:</strong><br>
+                    <span style="font-size: 12px;">
+                    P2 reasoning: "If I participate, P1 will too<br>
+                    (since p₁−p₂−1 > 0), and I'll get −1. Better stay out."<br><br>
+                    P1 reasoning: "If P2 stays out and I participate alone,<br>
+                    I name x=p₁ and get −1. Better stay out too."<br><br>
+                    <strong>Result: Both stay out → U sells to investor for p</strong>
+                    </span>
+                </div>
+            
+            </div>
+
+            <p>
+                1️⃣ Scenario setup<br><br>
+                Player U chooses between:<br>
+                Sell directly → payoff: (p,0,0)<br>
+                Commit to auction → Player 2 decides whether to pay ₴1 participation fee<br><br>
+
+                Player 2 decides:<br><br>
+                "No" → Player 1 decides<br>
+                "Yes" → Player 1 decides (paying ₴1)<br>
+                <br><br>
+                Bidding: all positive integers allowed, second-price auction if both participate.
+
+                <br><br>
+
+
+                2️⃣ Analysis of branches<br><br>
+
+                Level 1: Player 2's choice<br>
+                "No": P2 stays out → P1 can either pay ₴1 or not.<br>
+                "Yes": P2 pays ₴1 → P1 chooses to pay ₴1 or not.<br>
+
+                Level 2a: Player 1 after P2 says "No"<br>
+                "No" → U sells directly → (p,0,0) ✅ equilibrium.<br>
+                "Yes" → P1 names x=p₁ (since no other player is in auction, P1 can set any positive integer).<br><br>
+
+                Level 2b: Player 1 after P2 says "Yes" (both paid ₴1)<br>
+                "No" → P2 names x=p₂ alone → payoff:<br>
+                U: 1(P1 fee) + p₂ = p₂ + 1<br>
+                P1: 0 − 1(fee) = −1<br>
+                P2: p₂ − x − 1 = p₂ − p₂ − 1 = −1<br>
+                <br><br>
+                Payoffs:<br>
+                U: ₴1 fee + price = 1 + p₁ = p₁ + 1<br>
+                P1: p₁ − x − 1 = p₁ − p₁ − 1 = −1<br>
+                P2: 0<br>
+
+                <br><br>
+                3️⃣ Equilibrium path<br>
+                Direct sale always dominates:<br>
+                U's revenue: p ≥ p₂ + 2<br>
+                Player 2: avoids losing ₴1 → "No"<br>
+                Player 1: avoids negative payoff → "No"<br>
+                <br><br>
+                So the equilibrium outcome remains: (p,0,0)
+
+            </p>
+            <body>
+                <div class="tree-container3">
+                    <h2>Take-Away Game: Sequential Structure</h2>
+                    
+                    <!-- SVG for lines -->
+                    <svg>
+                        <!-- Investor's initial branches -->
+                        <line x1="550" y1="150" x2="250" y2="300" stroke="#b0bec5" stroke-width="3"/>
+                        <line x1="550" y1="150" x2="800" y2="300" stroke="#b0bec5" stroke-width="3"/>
+                        
+                        <!-- U's first move branches (after Yes) -->
+                        <line x1="800" y1="300" x2="650" y2="450" stroke="#b0bec5" stroke-width="2"/>
+                        <line x1="800" y1="300" x2="800" y2="450" stroke="#b0bec5" stroke-width="2"/>
+                        <line x1="800" y1="300" x2="950" y2="450" stroke="#b0bec5" stroke-width="2"/>
+                    </svg>
+                
+                    <!-- Investor node (root) -->
+                    <div class="node node-investor" style="left: 550px; top: 150px;"></div>
+                    <div class="player-label label-investor" style="left: 550px; top: 100px;">Investor</div>
+                    <div style="position: absolute; left: 550px; top: 90px; transform: translate(-50%, -50%); font-size: 12px; font-style: italic; color: #666;">
+                        (Player U announces: "First you say Yes or No"), ai - ith move made by player U (government), bi - ith move made by Investor,  ai, bi ∈ {1,2,3}
+                    </div>
+                    
+                    <!-- Investor's strategy labels -->
+                    <div class="strategy-label" style="left: 350px; top: 210px;">No</div>
+                    <div class="strategy-label" style="left: 720px; top: 210px;">Yes</div>
+                    
+                    <!-- Terminal node for "No" -->
+                    <div class="payoff3 payoff-win" style="left: 250px; top: 350px;">
+                        <strong>End Game</strong><br>
+                        Investor buys at ₴100<br><br>
+                        <strong>Payoffs:</strong><br>
+                        Investor: ₴200<br>
+                        U: ₴100
+                    </div>
+                    
+                    <!-- U's first move node (after "Yes") -->
+                    <div class="node node-u" style="left: 800px; top: 300px;"></div>
+                    <div class="player-label label-u" style="left: 800px; top: 260px;">U chooses a₁</div>
+                    
+                    <!-- U's choices -->
+                    <div class="strategy-label" style="left: 650px; top: 360px;">1</div>
+                    <div class="strategy-label" style="left: 800px; top: 360px;">2</div>
+                    <div class="strategy-label" style="left: 950px; top: 360px;">3</div>
+                    
+                    <!-- Investor response nodes -->
+                    <div class="node node-investor" style="left: 650px; top: 450px;"></div>
+                    <div class="player-label label-investor" style="left: 650px; top: 490px; font-size: 13px;">Inv: b₁∈{1,2,3}</div>
+                    
+                    <div class="node node-investor" style="left: 800px; top: 450px;"></div>
+                    <div class="player-label label-investor" style="left: 800px; top: 490px; font-size: 13px;">Inv: b₁∈{1,2,3}</div>
+                    
+                    <div class="node node-investor" style="left: 950px; top: 450px;"></div>
+                    <div class="player-label label-investor" style="left: 950px; top: 490px; font-size: 13px;">Inv: b₁∈{1,2,3}</div>
+                    
+
+                    
+                    <!-- Subgame explanation -->
+                    <div class="subgame-indicator" style="left: 800px; top: 630px; max-width: 400px;">
+                        <strong>Alternating moves continue...</strong><br>
+                        U → Investor → U → Investor → ...<br>
+                        <strong style="color: #dc2626;">First to reach sum = 40 wins!</strong><br><br>
+                        <strong>Final Payoffs:</strong><br>
+                        If <span style="color: #059669;">Investor</span> wins: (Inv: ₴250, U: ₴50)<br>
+                        If <span style="color: #7c3aed;">U</span> wins: (Inv: ₴100, U: ₴200)
+                    </div>
+                    
+                    <!-- Game theory note -->
+                    <div style="position: absolute; left: 250px; top: 500px; background: #e3f2fd; border: 2px solid #2196f3; border-radius: 10px; padding: 15px; width: 280px; font-size: 12px; line-height: 1.5;">
+                        <strong style="color: #1565c0;">🎯 Strategic Insight:</strong><br><br>
+                        Since 40 = 10×4, positions divisible by 4 are <strong>losing positions</strong>.<br><br>
+                        The <strong>Investor (second player)</strong> can always respond with (4−aᵢ) to maintain control.<br><br>
+                        <strong style="color: #dc2626;">Result:</strong> Rational Investor says "Yes" and wins → gets ₴250!
+
+                    </div>
+
+                   
+                </div>
+                <p>Investor's Winning Strategy: Whenever Player U plays a number x ∈ {1, 2, 3}, the investor replies with 4 − x. This ensures that each pair of moves (U + Investor) adds 4 to the total. Starting from 0, the cumulative sum becomes 4, 8, 12, ..., 40. The investor will be the one to reach 40 and win.
+                    In the "Yes" subgame, the investor will force a win, resulting in a sale price of ₴50.
+
+
+
+                    <br><br>
+                    The investor compares the payoffs from their two options:<br>
+
+                    No: Immediate purchase at ₴100. Payoff = 300 − 100 = ₴200.<br>
+                    Yes: Wins the subgame and pays ₴50. Payoff = 300 − 50 = ₴250.<br>
+                    Since ₴250 > ₴200, the investor's optimal choice is Yes. Player U anticipates this but cannot prevent it, as the investor moves first.<br><br>
+
+                    The equilibrium strategies are:<br>
+
+                    Investor's Strategy:<br>
+
+                    At the root: Choose Yes.<br>
+                    In the subgame: After any move x by U, play 4 − x.<br>
+                    Player U's Strategy:<br>
+
+                    In the subgame: Any move (U is in a losing position and cannot prevent the investor's win).<br><br>
+                    Equilibrium Outcome:<br>
+
+                    Investor says Yes.<br>
+                    Investor wins the subgame.<br>
+                    Final sale price: ₴50.<br>
+                    Final Payoffs: Investor = ₴250, U = ₴50.<br><br>
+
+                    Even though the investor's initial offer was ₴100, their second-mover advantage in the sequential game allows them to force a lower price of ₴50. Player U's proposed mechanism is ultimately self-defeating. The lesson is that the structure of a sequential mechanism and who moves first can dramatically shift bargaining power and the final outcome.
+
+
+
+
+
+
+
+
+                    
+                    </p>
+            </body>
+
+    </div>
+
+
+
+
+
+
+    
+
+
+
+
+    
+
+</html>
+
+
+
+
+
